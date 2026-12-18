@@ -8,6 +8,8 @@ const DEFAULT_SETTINGS: Omit<TimerSettings, "customSoundFilename"> & { customSou
   otherMinutes: 5,
   notificationMode: "sound",
   customSoundFilename: null,
+  inactivityMinutes: 30,
+  alarmColor: "#ff4444",
 };
 
 function assertValidMinutes(value: number, field: string) {
@@ -21,19 +23,42 @@ export const timerService = {
     return timerRepository.find(userId) ?? { userId, ...DEFAULT_SETTINGS };
   },
 
-  update(userId: string, workMinutes: number, otherMinutes: number, notificationMode?: string) {
+  update(
+    userId: string,
+    workMinutes: number,
+    otherMinutes: number,
+    notificationMode?: string,
+    inactivityMinutes?: number,
+    alarmColor?: string
+  ) {
     assertValidMinutes(workMinutes, "workMinutes");
     assertValidMinutes(otherMinutes, "otherMinutes");
 
-    const values: Partial<{ workMinutes: number; otherMinutes: number; notificationMode: NotificationMode }> = {
-      workMinutes,
-      otherMinutes,
-    };
+    const values: Partial<{
+      workMinutes: number;
+      otherMinutes: number;
+      notificationMode: NotificationMode;
+      inactivityMinutes: number;
+      alarmColor: string;
+    }> = { workMinutes, otherMinutes };
+
     if (notificationMode !== undefined) {
       if (!NOTIFICATION_MODES.includes(notificationMode as NotificationMode)) {
         throw new ValidationError("Invalid notification mode");
       }
       values.notificationMode = notificationMode as NotificationMode;
+    }
+    if (inactivityMinutes !== undefined) {
+      if (!Number.isInteger(inactivityMinutes) || inactivityMinutes < 15 || inactivityMinutes > 480) {
+        throw new ValidationError("inactivityMinutes must be a whole number between 15 and 480");
+      }
+      values.inactivityMinutes = inactivityMinutes;
+    }
+    if (alarmColor !== undefined) {
+      if (!/^#[0-9a-fA-F]{6}$/.test(alarmColor)) {
+        throw new ValidationError("alarmColor must be a valid hex color (e.g. #ff4444)");
+      }
+      values.alarmColor = alarmColor;
     }
 
     return timerRepository.upsert(userId, values);

@@ -15,6 +15,8 @@ export const timerRepository = {
       otherMinutes: number;
       notificationMode: NotificationMode;
       customSoundFilename: string | null;
+      inactivityMinutes: number;
+      alarmColor: string;
     }>
   ) {
     db.insert(timerSettings)

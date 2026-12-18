@@ -1,0 +1,65 @@
+/* Config page */
+.config-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.config-body {
+  padding: 1.5rem;
+  max-width: 640px;
+}
+
+.config-section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.config-section h3 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+}
+
+.config-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: flex-end;
+}
+
+.config-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.config-row input[type="number"],
+.config-row select {
+  width: 7rem;
+}
+
+.config-color-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.config-color-row input[type="color"] {
+  width: 2.5rem;
+  height: 2rem;
+  padding: 0.1rem 0.15rem;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+/* Inbox section inside the timer panel */
+.timer-panel-inbox {
+  border-top: 1px solid var(--border);
+  padding-top: 1.25rem;
+  margin-top: 0.25rem;
+}

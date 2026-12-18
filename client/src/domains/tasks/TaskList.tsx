@@ -3,6 +3,16 @@ import type { Label } from "../labels/types";
 import { TaskRow } from "./TaskRow";
 import type { Task, TaskStatus } from "./types";
 
+export type TaskRowProps = {
+  labelCatalog: Label[];
+  onUpdate: (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string }>) => Promise<void>;
+  onRemove: (id: string) => void;
+  onAddLabel: (taskId: string, key: string, value: string) => void;
+  onRemoveLabel: (taskId: string, labelId: string) => void;
+  onSetActive: (taskId: string, active: boolean) => void;
+  onAddSession: (taskId: string, startedAt: number, endedAt: number) => Promise<void>;
+};
+
 interface Props {
   tasks: Task[];
   loading: boolean;
@@ -41,7 +51,7 @@ function compareLabelValues(a: string, b: string): number {
   return 0;
 }
 
-function TaskGroup({
+export function TaskGroup({
   id,
   title,
   headerExtra,
@@ -54,7 +64,7 @@ function TaskGroup({
   headerExtra?: ReactNode;
   tasks: Task[];
   emptyMessage: string;
-} & Omit<Props, "tasks" | "loading">) {
+} & TaskRowProps) {
   return (
     <div className="task-group" id={id}>
       <div className="task-group-header">
@@ -111,11 +121,6 @@ export function TaskList({
     [tasks]
   );
 
-  const inboxTasks = useMemo(
-    () => untriagedBase.filter((t) => t.labels.length === 0 && t.sessions.length === 0),
-    [untriagedBase]
-  );
-
   const inactiveTasks = useMemo(() => {
     const base = untriagedBase.filter((t) => t.labels.length > 0 || t.sessions.length > 0);
 
@@ -135,7 +140,7 @@ export function TaskList({
     return [...withLabel.map((w) => w.task), ...withoutLabel];
   }, [untriagedBase, sortCategory, sortAscending]);
 
-  const rowProps = { labelCatalog, onUpdate, onRemove, onAddLabel, onRemoveLabel, onSetActive, onAddSession };
+  const rowProps: TaskRowProps = { labelCatalog, onUpdate, onRemove, onAddLabel, onRemoveLabel, onSetActive, onAddSession };
 
   return (
     <section className="task-list-panel">
@@ -147,13 +152,6 @@ export function TaskList({
             title="Active"
             tasks={activeTasks}
             emptyMessage="No active tasks. Check a task's Active box to start tracking it here."
-            {...rowProps}
-          />
-          <TaskGroup
-            id="inbox-section"
-            title="Inbox"
-            tasks={inboxTasks}
-            emptyMessage="Nothing to triage — every task has a label or logged time."
             {...rowProps}
           />
           <TaskGroup
@@ -188,5 +186,17 @@ export function TaskList({
         </>
       )}
     </section>
+  );
+}
+
+export function InboxSection({ tasks, ...rowProps }: { tasks: Task[] } & TaskRowProps) {
+  return (
+    <TaskGroup
+      id="inbox-section"
+      title="Inbox"
+      tasks={tasks}
+      emptyMessage="Nothing to triage — every task has a label or logged time."
+      {...rowProps}
+    />
   );
 }

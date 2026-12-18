@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { ApiError } from "../../api/client";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { timerApi } from "./api";
 import { playNotificationSound } from "./sound";
-import { NOTIFICATION_MODES, NOTIFICATION_MODE_LABELS, type NotificationMode, type TimerPhase, type TimerSettings } from "./types";
+import { type TimerPhase, type TimerSettings } from "./types";
+import { useInactivity } from "./useInactivity";
 import { useTimer } from "./useTimer";
 
 interface Props {
@@ -11,6 +11,7 @@ interface Props {
   onWorkStart?: () => void;
   onWorkEnd?: () => void;
   onPhaseChange?: (phase: TimerPhase) => void;
+  inboxSection?: ReactNode;
 }
 
 const DEFAULT_SETTINGS: TimerSettings = {
@@ -18,11 +19,10 @@ const DEFAULT_SETTINGS: TimerSettings = {
   otherMinutes: 5,
   notificationMode: "sound",
   customSoundFilename: null,
+  inactivityMinutes: 30,
+  alarmColor: "#ff4444",
 };
 
-// How long the ambient background pulse runs on each side of a natural
-// phase boundary — matches the countdown-side window used to decide
-// `isPulsing` below.
 const PULSE_WINDOW_SECONDS = 15;
 
 function formatTime(totalSeconds: number) {
@@ -31,14 +31,10 @@ function formatTime(totalSeconds: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange }: Props) {
+export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, inboxSection }: Props) {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [description, setDescription] = useState("");
-  const [savingSettings, setSavingSettings] = useState(false);
-  const [uploadingSound, setUploadingSound] = useState(false);
-  const [soundError, setSoundError] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     timerApi.getSettings().then((s) => {
@@ -49,8 +45,6 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
 
   const customSoundUrl = settings.customSoundFilename ? `/uploads/sounds/${settings.customSoundFilename}` : null;
 
-  // Only a naturally-expiring phase plays a sound — "expires" implies the
-  // countdown actually ran out, not a manual Start Work/Start Other override.
   function handleNaturalTimerEnd() {
     if (settings.notificationMode === "sound") playNotificationSound(customSoundUrl);
     onTimerEnd?.();
@@ -68,10 +62,6 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     onPhaseChange?.(phase);
   }, [phase, onPhaseChange]);
 
-  // The "before" window only applies to a genuinely upcoming natural
-  // expiration; the "after" window applies to however the current phase
-  // began (natural or a manual override) — acknowledging a phase just
-  // started doesn't require having anticipated it in advance.
   const totalPhaseSeconds = phase === "work" ? settings.workMinutes * 60 : settings.otherMinutes * 60;
   const elapsedInPhase = totalPhaseSeconds - secondsLeft;
   const isPulsing =
@@ -93,53 +83,12 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     };
   }, [isPulsing, phase]);
 
-  async function persistSettings(next: TimerSettings) {
-    setSettings(next);
-    setSavingSettings(true);
-    try {
-      await timerApi.updateSettings(next);
-    } finally {
-      setSavingSettings(false);
-    }
-  }
-
-  function handleMinutesChange(field: "workMinutes" | "otherMinutes", value: number) {
-    if (!Number.isFinite(value)) return;
-    persistSettings({ ...settings, [field]: value });
-  }
-
-  function handleNotificationModeChange(mode: NotificationMode) {
-    persistSettings({ ...settings, notificationMode: mode });
-  }
-
-  async function handleSoundFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingSound(true);
-    setSoundError(null);
-    try {
-      setSettings(await timerApi.uploadSound(file));
-    } catch (err) {
-      setSoundError(err instanceof ApiError ? err.message : "Upload failed");
-    } finally {
-      setUploadingSound(false);
-      e.target.value = "";
-    }
-  }
-
-  async function handleRemoveSound() {
-    setUploadingSound(true);
-    setSoundError(null);
-    try {
-      setSettings(await timerApi.removeSound());
-    } finally {
-      setUploadingSound(false);
-    }
-  }
-
-  function handleTestSound() {
-    playNotificationSound(customSoundUrl);
-  }
+  useInactivity({
+    minutes: settings.inactivityMinutes,
+    alarmColor: settings.alarmColor,
+    enabled: running,
+    onInactive: stop,
+  });
 
   async function handleAddTask(e: FormEvent) {
     e.preventDefault();
@@ -167,93 +116,23 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
         </button>
       </form>
 
-      <div className="timer-settings">
-        <label>
-          Work (min)
-          <input
-            type="number"
-            min={1}
-            max={180}
-            value={settings.workMinutes}
-            disabled={running || !settingsLoaded}
-            onChange={(e) => handleMinutesChange("workMinutes", Number(e.target.value))}
-          />
-        </label>
-        <label>
-          Other things (min)
-          <input
-            type="number"
-            min={1}
-            max={180}
-            value={settings.otherMinutes}
-            disabled={running || !settingsLoaded}
-            onChange={(e) => handleMinutesChange("otherMinutes", Number(e.target.value))}
-          />
-        </label>
-        <div className="timer-phase-actions">
-          <button
-            type="button"
-            className={`timer-phase-btn phase-work${phase === "work" ? " active" : ""}`}
-            onClick={startWork}
-            disabled={!settingsLoaded}
-          >
-            Start Work Timer
-          </button>
-          <button
-            type="button"
-            className={`timer-phase-btn phase-other${phase === "other" ? " active" : ""}`}
-            onClick={startOther}
-            disabled={!settingsLoaded}
-          >
-            Start Other Timer
-          </button>
-        </div>
-        {savingSettings && <span className="muted">Saving...</span>}
-      </div>
-
-      <div className="notification-settings">
-        <span className="notification-settings-label">When a timer ends</span>
-        <div className="notification-mode-options">
-          {NOTIFICATION_MODES.map((mode) => (
-            <label key={mode} className="notification-mode-option">
-              <input
-                type="radio"
-                name="notificationMode"
-                value={mode}
-                checked={settings.notificationMode === mode}
-                onChange={() => handleNotificationModeChange(mode)}
-                disabled={!settingsLoaded}
-              />
-              {NOTIFICATION_MODE_LABELS[mode]}
-            </label>
-          ))}
-        </div>
-
-        {settings.notificationMode === "sound" && (
-          <div className="sound-settings">
-            <span className="muted">{settings.customSoundFilename ? "Using a custom sound" : "Using the default ding"}</span>
-            <button type="button" onClick={handleTestSound}>
-              Test
-            </button>
-            <label className="sound-upload-btn">
-              {uploadingSound ? "Uploading..." : "Upload WAV"}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".wav,audio/wav"
-                onChange={handleSoundFileChange}
-                disabled={uploadingSound}
-                hidden
-              />
-            </label>
-            {settings.customSoundFilename && (
-              <button type="button" onClick={handleRemoveSound} disabled={uploadingSound}>
-                Use default ding
-              </button>
-            )}
-            {soundError && <p className="error">{soundError}</p>}
-          </div>
-        )}
+      <div className="timer-phase-actions">
+        <button
+          type="button"
+          className={`timer-phase-btn phase-work${phase === "work" ? " active" : ""}`}
+          onClick={startWork}
+          disabled={!settingsLoaded}
+        >
+          Start Work Timer
+        </button>
+        <button
+          type="button"
+          className={`timer-phase-btn phase-other${phase === "other" ? " active" : ""}`}
+          onClick={startOther}
+          disabled={!settingsLoaded}
+        >
+          Start Other Timer
+        </button>
       </div>
 
       <div className={`timer-display phase-${phase}`}>
@@ -272,6 +151,8 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
           </button>
         )}
       </div>
+
+      {inboxSection && <div className="timer-panel-inbox">{inboxSection}</div>}
     </section>
   );
 }

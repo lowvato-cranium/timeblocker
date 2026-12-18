@@ -6,4 +6,6 @@ export interface TimerSettings {
   otherMinutes: number;
   notificationMode: NotificationMode;
   customSoundFilename: string | null;
+  inactivityMinutes: number;
+  alarmColor: string;
 }
