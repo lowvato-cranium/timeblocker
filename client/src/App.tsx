@@ -104,14 +104,13 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
     [tasks]
   );
 
-  const recentTasks = useMemo(
-    () =>
-      tasks
-        .filter((t) => t.status !== "complete")
-        .sort((a, b) => b.createdAt - a.createdAt)
-        .slice(0, recentTaskCount),
-    [tasks, recentTaskCount]
-  );
+  const recentTasks = useMemo(() => {
+    const inboxIds = new Set(inboxTasks.map((t) => t.id));
+    return tasks
+      .filter((t) => t.status !== "complete" && !inboxIds.has(t.id))
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .slice(0, recentTaskCount);
+  }, [tasks, recentTaskCount, inboxTasks]);
 
   return (
     <div className="app-shell">
@@ -129,11 +128,20 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
         </div>
       </header>
       <main className="app-main">
-        <TaskList
-          tasks={tasks}
-          loading={tasksLoading}
-          {...rowProps}
-        />
+        <div className="left-col">
+          <TaskList
+            tasks={tasks}
+            loading={tasksLoading}
+            {...rowProps}
+          />
+          <PageNav
+            links={[
+              { key: "top", label: "Top", icon: <ArrowUpIcon />, onClick: scrollToTop },
+              { key: "inbox", label: "Inbox", icon: <InboxIcon />, onClick: () => scrollToSection("inbox-section") },
+              { key: "priority", label: "Priority", icon: <FlagIcon />, onClick: () => scrollToSection("priority-section") },
+            ]}
+          />
+        </div>
         <TimerPanel
           onAddTask={addTask}
           onTimerEnd={handleTimerEnd}
@@ -154,13 +162,6 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
         />
       </main>
       <RecentActivityPanel tasks={tasks} onUpdate={updateTask} onAddSession={addSession} />
-      <PageNav
-        links={[
-          { key: "top", label: "Top", icon: <ArrowUpIcon />, onClick: scrollToTop },
-          { key: "inbox", label: "Inbox", icon: <InboxIcon />, onClick: () => scrollToSection("inbox-section") },
-          { key: "priority", label: "Priority", icon: <FlagIcon />, onClick: () => scrollToSection("priority-section") },
-        ]}
-      />
     </div>
   );
 }

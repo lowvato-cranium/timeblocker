@@ -57,6 +57,30 @@
   border-radius: 6px;
 }
 
+/* Left column wrapper — constrains the floating page nav to the task panel */
+.left-col {
+  flex: 1.2;
+  min-width: 0;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+}
+
+.left-col .task-list-panel {
+  flex: 1;
+  border-right: none;
+  overflow-y: auto;
+}
+
+.left-col .page-nav {
+  position: absolute;
+  right: 0.85rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
 /* Inbox section inside the timer panel */
 .timer-panel-inbox {
   border-top: 1px solid var(--border);
