@@ -57,6 +57,7 @@ export function TaskGroup({
   headerExtra,
   tasks,
   emptyMessage,
+  defaultCollapsed,
   ...rowProps
 }: {
   id?: string;
@@ -64,6 +65,7 @@ export function TaskGroup({
   headerExtra?: ReactNode;
   tasks: Task[];
   emptyMessage: string;
+  defaultCollapsed?: boolean;
 } & TaskRowProps) {
   return (
     <div className="task-group" id={id}>
@@ -76,7 +78,7 @@ export function TaskGroup({
       ) : (
         <ul className="task-list">
           {tasks.map((task) => (
-            <TaskRow key={task.id} task={task} {...rowProps} />
+            <TaskRow key={task.id} task={task} defaultCollapsed={defaultCollapsed} {...rowProps} />
           ))}
         </ul>
       )}
@@ -196,6 +198,20 @@ export function InboxSection({ tasks, ...rowProps }: { tasks: Task[] } & TaskRow
       title="Inbox"
       tasks={tasks}
       emptyMessage="Nothing to triage — every task has a label or logged time."
+      defaultCollapsed
+      {...rowProps}
+    />
+  );
+}
+
+export function RecentTaskSection({ tasks, ...rowProps }: { tasks: Task[] } & TaskRowProps) {
+  return (
+    <TaskGroup
+      id="recent-task-section"
+      title="Recent Task List"
+      tasks={tasks}
+      emptyMessage="No recent tasks."
+      defaultCollapsed
       {...rowProps}
     />
   );

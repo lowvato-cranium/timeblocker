@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS: TimerSettings = {
   customSoundFilename: null,
   inactivityMinutes: 30,
   alarmColor: "#ff4444",
+  recentTaskCount: 5,
 };
 
 const INACTIVITY_OPTIONS = [15, 30, 45, 60, 75, 90, 120] as const;
@@ -58,6 +59,11 @@ export function ConfigPage() {
 
   function handleAlarmColorChange(color: string) {
     persist({ ...settings, alarmColor: color });
+  }
+
+  function handleRecentTaskCountChange(value: number) {
+    if (!Number.isFinite(value) || value < 1) return;
+    persist({ ...settings, recentTaskCount: value });
   }
 
   async function handleSoundFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -207,6 +213,26 @@ export function ConfigPage() {
                   {settings.alarmColor}
                 </span>
               </div>
+            </label>
+          </div>
+        </section>
+
+        <section className="config-section">
+          <h3>Recent Task List</h3>
+          <p className="muted" style={{ marginTop: 0, marginBottom: "1rem", fontSize: "0.875rem" }}>
+            Number of recent (non-complete) tasks shown below the inbox in the timer panel.
+          </p>
+          <div className="config-row">
+            <label>
+              Items to show
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={settings.recentTaskCount}
+                disabled={!loaded}
+                onChange={(e) => handleRecentTaskCountChange(Number(e.target.value))}
+              />
             </label>
           </div>
         </section>

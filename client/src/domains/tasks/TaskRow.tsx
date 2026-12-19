@@ -14,6 +14,7 @@ interface Props {
   onRemoveLabel: (taskId: string, labelId: string) => void;
   onSetActive: (taskId: string, active: boolean) => void;
   onAddSession: (taskId: string, startedAt: number, endedAt: number) => Promise<void>;
+  defaultCollapsed?: boolean;
 }
 
 function PencilIcon() {
@@ -73,11 +74,12 @@ export function TaskRow({
   onRemoveLabel,
   onSetActive,
   onAddSession,
+  defaultCollapsed = false,
 }: Props) {
   const [notes, setNotes] = useState(task.notes);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(defaultCollapsed);
 
   // Keeps the inline textarea in sync when notes change from elsewhere —
   // namely a save from the edit modal.

@@ -1,15 +1,15 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth, type AuthUser } from "./domains/auth/AuthContext";
 import { LoginPage } from "./domains/auth/LoginPage";
 import { useLabelCatalog } from "./domains/labels/useLabelCatalog";
 import { RecentActivityPanel } from "./domains/tasks/RecentActivityPanel";
 import { ReportsPage } from "./domains/tasks/ReportsPage";
-import { InboxSection, TaskList } from "./domains/tasks/TaskList";
+import { InboxSection, RecentTaskSection, TaskList } from "./domains/tasks/TaskList";
 import { useTasks } from "./domains/tasks/useTasks";
 import { ConfigPage } from "./domains/timer/ConfigPage";
 import { TimerPanel } from "./domains/timer/TimerPanel";
-import type { TimerPhase } from "./domains/timer/types";
+import type { TimerPhase, TimerSettings } from "./domains/timer/types";
 import { ArrowUpIcon, FlagIcon, InboxIcon, PageNav } from "./shared/PageNav";
 
 function scrollToTop() {
@@ -37,6 +37,11 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
     stopActiveSessions,
   } = useTasks();
   const { labels: labelCatalog, refresh: refreshLabelCatalog } = useLabelCatalog();
+
+  const [recentTaskCount, setRecentTaskCount] = useState(5);
+  const handleSettingsLoad = useCallback((s: TimerSettings) => {
+    setRecentTaskCount(s.recentTaskCount);
+  }, []);
 
   const timerPhaseRef = useRef<TimerPhase>("idle");
   const handlePhaseChange = useCallback((phase: TimerPhase) => {
@@ -99,6 +104,15 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
     [tasks]
   );
 
+  const recentTasks = useMemo(
+    () =>
+      tasks
+        .filter((t) => t.status !== "complete")
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, recentTaskCount),
+    [tasks, recentTaskCount]
+  );
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -126,9 +140,15 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
           onWorkStart={handleWorkStart}
           onWorkEnd={handleWorkEnd}
           onPhaseChange={handlePhaseChange}
+          onSettingsLoad={handleSettingsLoad}
           inboxSection={
             !tasksLoading ? (
               <InboxSection tasks={inboxTasks} {...rowProps} />
+            ) : undefined
+          }
+          recentSection={
+            !tasksLoading ? (
+              <RecentTaskSection tasks={recentTasks} {...rowProps} />
             ) : undefined
           }
         />

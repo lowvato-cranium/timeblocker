@@ -17,6 +17,7 @@ export const timerRepository = {
       customSoundFilename: string | null;
       inactivityMinutes: number;
       alarmColor: string;
+      recentTaskCount: number;
     }>
   ) {
     db.insert(timerSettings)

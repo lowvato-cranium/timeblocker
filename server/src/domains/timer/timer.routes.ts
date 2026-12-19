@@ -38,14 +38,15 @@ timerRouter.get("/settings", (req, res) => {
 timerRouter.put(
   "/settings",
   asyncHandler(async (req, res) => {
-    const { workMinutes, otherMinutes, notificationMode, inactivityMinutes, alarmColor } = req.body ?? {};
+    const { workMinutes, otherMinutes, notificationMode, inactivityMinutes, alarmColor, recentTaskCount } = req.body ?? {};
     const settings = timerService.update(
       req.user!.id,
       Number(workMinutes),
       Number(otherMinutes),
       notificationMode,
       inactivityMinutes !== undefined ? Number(inactivityMinutes) : undefined,
-      alarmColor
+      alarmColor,
+      recentTaskCount !== undefined ? Number(recentTaskCount) : undefined
     );
     res.json({ settings });
   })

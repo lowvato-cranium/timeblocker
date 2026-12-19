@@ -8,4 +8,5 @@ export interface TimerSettings {
   customSoundFilename: string | null;
   inactivityMinutes: number;
   alarmColor: string;
+  recentTaskCount: number;
 }

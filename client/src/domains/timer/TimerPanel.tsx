@@ -11,7 +11,9 @@ interface Props {
   onWorkStart?: () => void;
   onWorkEnd?: () => void;
   onPhaseChange?: (phase: TimerPhase) => void;
+  onSettingsLoad?: (settings: TimerSettings) => void;
   inboxSection?: ReactNode;
+  recentSection?: ReactNode;
 }
 
 const DEFAULT_SETTINGS: TimerSettings = {
@@ -21,6 +23,7 @@ const DEFAULT_SETTINGS: TimerSettings = {
   customSoundFilename: null,
   inactivityMinutes: 30,
   alarmColor: "#ff4444",
+  recentTaskCount: 5,
 };
 
 const PULSE_WINDOW_SECONDS = 15;
@@ -31,7 +34,7 @@ function formatTime(totalSeconds: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, inboxSection }: Props) {
+export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, onSettingsLoad, inboxSection, recentSection }: Props) {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [description, setDescription] = useState("");
@@ -40,6 +43,7 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     timerApi.getSettings().then((s) => {
       setSettings(s);
       setSettingsLoaded(true);
+      onSettingsLoad?.(s);
     });
   }, []);
 
@@ -153,6 +157,7 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
       </div>
 
       {inboxSection && <div className="timer-panel-inbox">{inboxSection}</div>}
+      {recentSection && <div className="timer-panel-inbox">{recentSection}</div>}
     </section>
   );
 }

@@ -13,4 +13,5 @@ export const timerSettings = sqliteTable("timer_settings", {
   customSoundFilename: text("custom_sound_filename"),
   inactivityMinutes: integer("inactivity_minutes").notNull().default(30),
   alarmColor: text("alarm_color").notNull().default("#ff4444"),
+  recentTaskCount: integer("recent_task_count").notNull().default(5),
 });

@@ -14,6 +14,7 @@ export interface TimerSettings {
   customSoundFilename: string | null;
   inactivityMinutes: number;
   alarmColor: string;
+  recentTaskCount: number;
 }
 
 export type TimerPhase = "idle" | "work" | "other";

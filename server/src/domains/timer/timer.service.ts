@@ -10,6 +10,7 @@ const DEFAULT_SETTINGS: Omit<TimerSettings, "customSoundFilename"> & { customSou
   customSoundFilename: null,
   inactivityMinutes: 30,
   alarmColor: "#ff4444",
+  recentTaskCount: 5,
 };
 
 function assertValidMinutes(value: number, field: string) {
@@ -29,7 +30,8 @@ export const timerService = {
     otherMinutes: number,
     notificationMode?: string,
     inactivityMinutes?: number,
-    alarmColor?: string
+    alarmColor?: string,
+    recentTaskCount?: number
   ) {
     assertValidMinutes(workMinutes, "workMinutes");
     assertValidMinutes(otherMinutes, "otherMinutes");
@@ -40,6 +42,7 @@ export const timerService = {
       notificationMode: NotificationMode;
       inactivityMinutes: number;
       alarmColor: string;
+      recentTaskCount: number;
     }> = { workMinutes, otherMinutes };
 
     if (notificationMode !== undefined) {
@@ -59,6 +62,12 @@ export const timerService = {
         throw new ValidationError("alarmColor must be a valid hex color (e.g. #ff4444)");
       }
       values.alarmColor = alarmColor;
+    }
+    if (recentTaskCount !== undefined) {
+      if (!Number.isInteger(recentTaskCount) || recentTaskCount < 1 || recentTaskCount > 50) {
+        throw new ValidationError("recentTaskCount must be a whole number between 1 and 50");
+      }
+      values.recentTaskCount = recentTaskCount;
     }
 
     return timerRepository.upsert(userId, values);
