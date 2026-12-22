@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { timerApi } from "./api";
 import { playNotificationSound } from "./sound";
 import { type TimerPhase, type TimerSettings } from "./types";
@@ -34,6 +35,43 @@ function formatTime(totalSeconds: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+interface PipWindow extends Window {}
+type DocPipApi = { requestWindow(opts?: { width?: number; height?: number }): Promise<PipWindow> };
+
+function copyStyles(target: Document) {
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      const css = Array.from(sheet.cssRules)
+        .map((r) => r.cssText)
+        .join("\n");
+      const style = target.createElement("style");
+      style.textContent = css;
+      target.head.appendChild(style);
+    } catch {
+      if (sheet.href) {
+        const link = target.createElement("link");
+        link.rel = "stylesheet";
+        link.href = sheet.href;
+        target.head.appendChild(link);
+      }
+    }
+  }
+}
+
+function MiniClock({ phase, secondsLeft, onRestore, floating }: { phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`timer-mini phase-${phase}${floating ? " timer-mini-floating" : ""}`}
+      onClick={onRestore}
+      title="Click to restore the main window"
+    >
+      <span className="timer-phase-label">{phase === "idle" ? "Ready" : phase === "work" ? "Work" : "Other"}</span>
+      <span className="timer-clock">{formatTime(secondsLeft)}</span>
+    </button>
+  );
+}
+
 export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, onSettingsLoad, inboxSection, recentSection }: Props) {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
@@ -61,6 +99,39 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     onWorkEnd,
   });
   const running = phase !== "idle";
+
+  // Detached mini clock: a Document Picture-in-Picture window (always on top of
+  // other apps) where supported, otherwise a fixed-position in-page widget.
+  const [detached, setDetached] = useState(false);
+  const [pipWindow, setPipWindow] = useState<PipWindow | null>(null);
+
+  const restore = useCallback(() => {
+    setPipWindow((w) => {
+      w?.close();
+      return null;
+    });
+    setDetached(false);
+    window.focus();
+  }, []);
+
+  async function detach() {
+    const api = (window as unknown as { documentPictureInPicture?: DocPipApi }).documentPictureInPicture;
+    setDetached(true);
+    if (!api) return;
+    try {
+      const w = await api.requestWindow({ width: 190, height: 100 });
+      copyStyles(w.document);
+      w.document.body.style.margin = "0";
+      w.document.body.style.height = "100vh";
+      w.addEventListener("pagehide", () => {
+        setPipWindow(null);
+        setDetached(false);
+      });
+      setPipWindow(w);
+    } catch {
+      // PiP refused (e.g. already open) — the in-page floating clock is used instead.
+    }
+  }
 
   useEffect(() => {
     onPhaseChange?.(phase);
@@ -105,6 +176,8 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
   return (
     <section className="timer-panel">
       <h2>Focus Timer</h2>
+      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} />, pipWindow.document.body)}
+      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} />}
 
       <form className="add-task-form" onSubmit={handleAddTask}>
         <label>
@@ -139,14 +212,23 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
         </button>
       </div>
 
-      <div className={`timer-display phase-${phase}`}>
-        <div className="timer-phase-label">
-          {phase === "idle" && "Ready"}
-          {phase === "work" && "Work"}
-          {phase === "other" && "Other Things"}
+      {detached ? (
+        <button type="button" className="timer-detached-note" onClick={restore}>
+          Timer is detached. Click to restore.
+        </button>
+      ) : (
+        <div className={`timer-display phase-${phase}`}>
+          <div className="timer-phase-label">
+            {phase === "idle" && "Ready"}
+            {phase === "work" && "Work"}
+            {phase === "other" && "Other Things"}
+          </div>
+          <div className="timer-clock">{formatTime(secondsLeft)}</div>
+          <button type="button" className="timer-pop-btn" onClick={detach}>
+            Detach
+          </button>
         </div>
-        <div className="timer-clock">{formatTime(secondsLeft)}</div>
-      </div>
+      )}
 
       <div className="timer-controls">
         {running && (

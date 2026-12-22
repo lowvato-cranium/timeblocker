@@ -128,20 +128,6 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
         </div>
       </header>
       <main className="app-main">
-        <div className="left-col">
-          <TaskList
-            tasks={tasks}
-            loading={tasksLoading}
-            {...rowProps}
-          />
-          <PageNav
-            links={[
-              { key: "top", label: "Top", icon: <ArrowUpIcon />, onClick: scrollToTop },
-              { key: "inbox", label: "Inbox", icon: <InboxIcon />, onClick: () => scrollToSection("inbox-section") },
-              { key: "priority", label: "Priority", icon: <FlagIcon />, onClick: () => scrollToSection("priority-section") },
-            ]}
-          />
-        </div>
         <TimerPanel
           onAddTask={addTask}
           onTimerEnd={handleTimerEnd}
@@ -160,6 +146,20 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
             ) : undefined
           }
         />
+        <div className="left-col">
+          <TaskList
+            tasks={tasks}
+            loading={tasksLoading}
+            {...rowProps}
+          />
+          <PageNav
+            links={[
+              { key: "top", label: "Top", icon: <ArrowUpIcon />, onClick: scrollToTop },
+              { key: "inbox", label: "Inbox", icon: <InboxIcon />, onClick: () => scrollToSection("inbox-section") },
+              { key: "priority", label: "Priority", icon: <FlagIcon />, onClick: () => scrollToSection("priority-section") },
+            ]}
+          />
+        </div>
       </main>
       <RecentActivityPanel tasks={tasks} onUpdate={updateTask} onAddSession={addSession} />
     </div>

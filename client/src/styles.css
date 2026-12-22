@@ -182,7 +182,7 @@ select:focus {
   min-width: 0;
   padding: 1.5rem;
   overflow-y: auto;
-  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
 }
 
 .task-list-panel h2 {
@@ -656,7 +656,7 @@ body.timer-pulse-other {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 2rem;
+  padding: 1.25rem;
   text-align: center;
   transition: border-color 0.2s;
 }
@@ -678,7 +678,7 @@ body.timer-pulse-other {
 }
 
 .timer-clock {
-  font-size: 3.5rem;
+  font-size: 2.1rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
@@ -722,8 +722,8 @@ body.timer-pulse-other {
   }
 
   .task-list-panel {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
+    border-left: none;
+    border-top: 1px solid var(--border);
   }
 }
 

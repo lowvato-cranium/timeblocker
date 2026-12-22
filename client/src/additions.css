@@ -65,12 +65,12 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  border-right: 1px solid var(--border);
+  border-left: 1px solid var(--border);
 }
 
 .left-col .task-list-panel {
   flex: 1;
-  border-right: none;
+  border-left: none;
   overflow-y: auto;
 }
 
@@ -80,6 +80,56 @@
   top: 50%;
   transform: translateY(-50%);
 }
+
+@media (max-width: 760px) {
+  .left-col {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+
+/* Detached timer: mini clock (in a Picture-in-Picture window, or floating in-page as a fallback) */
+.timer-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  width: 100%;
+  height: 100%;
+  min-height: 70px;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.timer-mini.phase-work { border-color: var(--accent); }
+.timer-mini.phase-other { border-color: var(--warning); }
+.timer-mini .timer-phase-label { margin: 0; font-size: 0.7rem; }
+.timer-mini .timer-clock { font-size: 1.8rem; line-height: 1.1; }
+.timer-mini-floating {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 10000;
+  width: 150px;
+  height: 80px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.timer-detached-note {
+  background: var(--panel);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  text-align: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+}
+.timer-pop-btn { margin-top: 0.75rem; font-size: 0.85rem; padding: 0.3rem 0.7rem; }
 
 /* Inbox section inside the timer panel */
 .timer-panel-inbox {
