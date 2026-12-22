@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { ClosedEyeIcon } from "../tasks/TaskRow";
+import { FlagIcon } from "../../shared/PageNav";
 import { timerApi } from "./api";
 import { playNotificationSound } from "./sound";
 import { type TimerPhase, type TimerSettings } from "./types";
@@ -16,6 +18,8 @@ interface Props {
   inboxSection?: ReactNode;
   recentSection?: ReactNode;
   activeTaskTitles?: string[];
+  highPriorityCount?: number;
+  sleepingCount?: number;
 }
 
 const DEFAULT_SETTINGS: TimerSettings = {
@@ -81,7 +85,7 @@ function ActiveTitleTicker({ titles, seconds }: { titles: string[]; seconds: num
   );
 }
 
-function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pulse, activeTitles, scrollSeconds = 2.5 }: { activeTitles?: string[]; scrollSeconds?: number; phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean; flash?: boolean; alarmBg?: string | null; pulse?: boolean }) {
+function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pulse, activeTitles, scrollSeconds = 2.5, highPriorityCount = 0, sleepingCount = 0 }: { activeTitles?: string[]; scrollSeconds?: number; highPriorityCount?: number; sleepingCount?: number; phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean; flash?: boolean; alarmBg?: string | null; pulse?: boolean }) {
   return (
     <button
       type="button"
@@ -90,6 +94,14 @@ function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pu
       onClick={onRestore}
       title="Click to restore the main window"
     >
+      <span className="timer-mini-corner corner-left" title="High priority tasks">
+        <FlagIcon />
+        {highPriorityCount}
+      </span>
+      <span className="timer-mini-corner corner-right" title="Sleeping Dogs">
+        <ClosedEyeIcon />
+        {sleepingCount}
+      </span>
       <span className="timer-phase-label">{phase === "idle" ? "Ready" : phase === "work" ? "Work" : "Other"}</span>
       <span className="timer-clock">{formatTime(secondsLeft)}</span>
       {activeTitles && activeTitles.length > 0 && (
@@ -99,7 +111,7 @@ function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pu
   );
 }
 
-export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, onSettingsLoad, inboxSection, recentSection, activeTaskTitles = [] }: Props) {
+export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, onSettingsLoad, inboxSection, recentSection, activeTaskTitles = [], highPriorityCount = 0, sleepingCount = 0 }: Props) {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [description, setDescription] = useState("");
@@ -227,8 +239,8 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
   return (
     <section className="timer-panel">
       <h2>Focus Timer</h2>
-      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} scrollSeconds={settings.activeTaskScrollspeed} />, pipWindow.document.body)}
-      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} scrollSeconds={settings.activeTaskScrollspeed} />}
+      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} scrollSeconds={settings.activeTaskScrollspeed} highPriorityCount={highPriorityCount} sleepingCount={sleepingCount} />, pipWindow.document.body)}
+      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} scrollSeconds={settings.activeTaskScrollspeed} highPriorityCount={highPriorityCount} sleepingCount={sleepingCount} />}
 
       <form className="add-task-form" onSubmit={handleAddTask}>
         <label>

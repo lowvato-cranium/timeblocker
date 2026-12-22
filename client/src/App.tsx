@@ -108,6 +108,19 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
   const wokenTasks = useMemo(() => tasks.filter((t) => t.sleepUntil !== null && t.sleepUntil <= now), [tasks, now]);
   const awakeTasks = useMemo(() => tasks.filter((t) => t.sleepUntil === null), [tasks]);
 
+  // Open (not complete/rejected), not asleep, with a "priority:1-..." (High) label.
+  const highPriorityCount = useMemo(
+    () =>
+      tasks.filter(
+        (t) =>
+          t.status !== "complete" &&
+          t.status !== "rejected" &&
+          !(t.sleepUntil !== null && t.sleepUntil > now) &&
+          t.labels.some((l) => l.key === "priority" && /^1(\D|$)/.test(l.value))
+      ).length,
+    [tasks, now]
+  );
+
   const inboxTasks = useMemo(
     () => [
       ...wokenTasks,
@@ -152,6 +165,8 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
         <TimerPanel
           onAddTask={addTask}
           activeTaskTitles={activeTaskTitles}
+          highPriorityCount={highPriorityCount}
+          sleepingCount={sleepingTasks.length}
           onTimerEnd={handleTimerEnd}
           onWorkStart={handleWorkStart}
           onWorkEnd={handleWorkEnd}

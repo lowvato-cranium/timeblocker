@@ -141,6 +141,20 @@ body.inactivity-alarm { animation: inactivity-alarm-flash 1s ease-in-out infinit
 }
 .task-sleep-form label { display: flex; flex-direction: column; font-size: 0.8rem; gap: 0.2rem; }
 .sleeping-dogs-icon { color: var(--text-muted); width: 1%; }
+.timer-mini { position: relative; }
+.timer-mini-corner {
+  position: absolute;
+  top: 0.3rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.7rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+.timer-mini-corner svg { width: 11px; height: 11px; }
+.timer-mini-corner.corner-left { left: 0.5rem; }
+.timer-mini-corner.corner-right { right: 0.5rem; }
 .timer-mini-task-line { display: block; overflow: hidden; text-overflow: ellipsis; }
 .timer-mini-task-line.scroll-in { animation: mini-task-scroll-in 0.35s ease-out; }
 @keyframes mini-task-scroll-in {
