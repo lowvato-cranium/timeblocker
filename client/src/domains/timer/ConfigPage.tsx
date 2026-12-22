@@ -13,6 +13,7 @@ const DEFAULT_SETTINGS: TimerSettings = {
   inactivityMinutes: 30,
   alarmColor: "#ff4444",
   recentTaskCount: 5,
+  sleepWakeColor: "#4488ff",
 };
 
 const INACTIVITY_OPTIONS = [15, 30, 45, 60, 75, 90, 120] as const;
@@ -55,6 +56,10 @@ export function ConfigPage() {
 
   function handleInactivityChange(value: number) {
     persist({ ...settings, inactivityMinutes: value });
+  }
+
+  function handleSleepWakeColorChange(color: string) {
+    persist({ ...settings, sleepWakeColor: color });
   }
 
   function handleAlarmColorChange(color: string) {
@@ -183,7 +188,7 @@ export function ConfigPage() {
         <section className="config-section">
           <h3>Inactivity alarm</h3>
           <p className="muted" style={{ marginTop: 0, marginBottom: "1rem", fontSize: "0.875rem" }}>
-            If no interaction is detected while a timer is running, the background turns alarming and the timer stops.
+            If no interaction is detected while a timer is running, the background flashes until you interact. The timer keeps running.
           </p>
           <div className="config-row">
             <label>
@@ -211,6 +216,29 @@ export function ConfigPage() {
                 />
                 <span className="muted" style={{ fontSize: "0.85rem" }}>
                   {settings.alarmColor}
+                </span>
+              </div>
+            </label>
+          </div>
+        </section>
+
+        <section className="config-section">
+          <h3>Sleeping tasks</h3>
+          <p className="muted" style={{ marginTop: 0, marginBottom: "1rem", fontSize: "0.875rem" }}>
+            When a sleeping task's wake time arrives it moves to the Inbox and pulses in this color until you click it.
+          </p>
+          <div className="config-row">
+            <label>
+              Sleeping wake color
+              <div className="config-color-row">
+                <input
+                  type="color"
+                  value={settings.sleepWakeColor}
+                  disabled={!loaded}
+                  onChange={(e) => handleSleepWakeColorChange(e.target.value)}
+                />
+                <span className="muted" style={{ fontSize: "0.85rem" }}>
+                  {settings.sleepWakeColor}
                 </span>
               </div>
             </label>

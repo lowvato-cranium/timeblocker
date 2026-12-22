@@ -3,18 +3,30 @@ import { LabelPicker } from "../labels/LabelPicker";
 import type { Label } from "../labels/types";
 import { formatDuration } from "../../shared/format";
 import { TaskEditModal } from "./TaskEditModal";
-import { STATUS_LABELS, type Task, type TaskStatus } from "./types";
+import { type TaskPatch, STATUS_LABELS, type Task, type TaskStatus } from "./types";
 
 interface Props {
   task: Task;
   labelCatalog: Label[];
-  onUpdate: (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string }>) => Promise<void>;
+  onUpdate: (id: string, patch: TaskPatch) => Promise<void>;
   onRemove: (id: string) => void;
   onAddLabel: (taskId: string, key: string, value: string) => void;
   onRemoveLabel: (taskId: string, labelId: string) => void;
   onSetActive: (taskId: string, active: boolean) => void;
   onAddSession: (taskId: string, startedAt: number, endedAt: number) => Promise<void>;
   defaultCollapsed?: boolean;
+  // Color the row pulses in once a sleeping task has woken up.
+  wakeColor?: string;
+}
+
+// A shut eye: a downward eyelid curve with lashes.
+export function ClosedEyeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 9c3.5 5 14.5 5 18 0" />
+      <path d="M12 14.2V17M6.5 12.8l-1.6 2.2M17.5 12.8l1.6 2.2" />
+    </svg>
+  );
 }
 
 function PencilIcon() {
@@ -75,6 +87,7 @@ export function TaskRow({
   onSetActive,
   onAddSession,
   defaultCollapsed = false,
+  wakeColor,
 }: Props) {
   const [notes, setNotes] = useState(task.notes);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -82,6 +95,35 @@ export function TaskRow({
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   // Notes are rarely used, so the textarea stays hidden until asked for.
   const [notesOpen, setNotesOpen] = useState(false);
+  const [sleepValue, setSleepValue] = useState("");
+  const [sleepError, setSleepError] = useState<string | null>(null);
+
+  const canSleep = task.status !== "complete" && task.status !== "rejected";
+  // Past its wake time and not yet acknowledged: pulses until clicked.
+  const woken = task.sleepUntil !== null && task.sleepUntil <= Date.now();
+
+  // Picking a wake time is what turns sleep on — once a valid future time is
+  // entered (and left alone briefly, so a half-typed date isn't committed),
+  // the task is put to sleep until then.
+  useEffect(() => {
+    if (!sleepValue) {
+      setSleepError(null);
+      return;
+    }
+    const ms = new Date(sleepValue).getTime();
+    if (!Number.isFinite(ms)) return;
+    if (ms <= Date.now()) {
+      setSleepError("Pick a time in the future.");
+      return;
+    }
+    setSleepError(null);
+    const id = window.setTimeout(() => {
+      onUpdate(task.id, { sleepUntil: ms }).catch((err) =>
+        setSleepError(err instanceof Error ? err.message : "Could not put task to sleep")
+      );
+    }, 700);
+    return () => window.clearTimeout(id);
+  }, [sleepValue]);
 
   // Keeps the inline textarea in sync when notes change from elsewhere —
   // namely a save from the edit modal.
@@ -111,12 +153,18 @@ export function TaskRow({
     `status-${task.status}`,
     priorityBarClass,
     collapsed ? "task-row-collapsed" : null,
+    woken ? "task-row-woken" : null,
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <li className={rowClassName} data-searchable>
+    <li
+      className={rowClassName}
+      data-searchable
+      style={woken && wakeColor ? ({ "--wake-color": wakeColor } as React.CSSProperties) : undefined}
+      onClick={woken ? () => onUpdate(task.id, { sleepUntil: null }) : undefined}
+    >
       <div className="task-row-main">
         <input
           type="checkbox"
@@ -137,6 +185,11 @@ export function TaskRow({
         <button className="task-remove" onClick={() => onRemove(task.id)} aria-label="Remove task">
           ×
         </button>
+        {task.sleepUntil !== null && (
+          <span className="task-sleep-indicator" title="Sleeping task that has woken up" aria-label="Woken sleeping task">
+            <ClosedEyeIcon />
+          </span>
+        )}
         <button type="button" className="task-edit-btn" onClick={() => setEditOpen(true)} aria-label="Edit task">
           <PencilIcon />
         </button>
@@ -191,6 +244,13 @@ export function TaskRow({
                 />
               )}
             </div>
+            {canSleep && (
+              <label className="task-sleep-picker" title="Set a wake time to put this task to sleep">
+                Sleep until
+                <input type="datetime-local" value={sleepValue} onChange={(e) => setSleepValue(e.target.value)} />
+                {sleepError && <span className="error">{sleepError}</span>}
+              </label>
+            )}
             <button type="button" className="label-add-btn" onClick={() => setNotesOpen((v) => !v)} aria-expanded={notesOpen}>
               {notesOpen ? "Hide notes" : task.notes.trim() ? "Notes •" : "Notes"}
             </button>

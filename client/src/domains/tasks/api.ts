@@ -4,7 +4,7 @@ import type { Task, TaskSession, TaskStatus } from "./types";
 export const tasksApi = {
   list: () => api.get<{ tasks: Task[] }>("/tasks").then((r) => r.tasks),
   create: (description: string) => api.post<{ task: Task }>("/tasks", { description }).then((r) => r.task),
-  update: (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string; active: boolean }>) =>
+  update: (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string; active: boolean; sleepUntil: number | null }>) =>
     api.patch<{ task: Task }>(`/tasks/${id}`, patch).then((r) => r.task),
   remove: (id: string) => api.delete(`/tasks/${id}`),
 

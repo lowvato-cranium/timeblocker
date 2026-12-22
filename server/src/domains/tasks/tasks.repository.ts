@@ -38,6 +38,7 @@ export const tasksRepository = {
       active: boolean;
       updatedAt: number;
       statusChangedAt: number;
+      sleepUntil: number | null;
     }>
   ) {
     db.update(tasks)

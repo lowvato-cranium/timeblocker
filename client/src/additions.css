@@ -127,6 +127,20 @@ body.inactivity-alarm { animation: inactivity-alarm-flash 1s ease-in-out infinit
   0%, 100% { background-color: var(--panel); }
   50% { background-color: var(--alarm-color, #ff4444); }
 }
+@keyframes task-wake-pulse {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: var(--wake-color, #4488ff); }
+}
+.task-row-woken { animation: task-wake-pulse 1.4s ease-in-out infinite; cursor: pointer; }
+.task-sleep-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+.task-sleep-form label { display: flex; flex-direction: column; font-size: 0.8rem; gap: 0.2rem; }
+.sleeping-dogs-icon { color: var(--text-muted); width: 1%; }
 .timer-mini-tasks {
   align-self: stretch;
   margin-top: 0.15rem;
@@ -167,3 +181,7 @@ body.inactivity-alarm { animation: inactivity-alarm-flash 1s ease-in-out infinit
   padding-top: 1.25rem;
   margin-top: 0.25rem;
 }
+.task-sleep-indicator { display: inline-flex; color: var(--text-muted); }
+.task-sleep-picker { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--text-muted); }
+.task-sleep-picker input { font-size: 0.8rem; padding: 0.15rem 0.3rem; }
+.modal-sleep-row { display: flex; gap: 0.5rem; align-items: center; }

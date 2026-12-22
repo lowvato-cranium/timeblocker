@@ -67,7 +67,7 @@ export const tasksService = {
   update(
     userId: string,
     id: string,
-    patch: { description?: string; notes?: string; status?: string; active?: boolean }
+    patch: { description?: string; notes?: string; status?: string; active?: boolean; sleepUntil?: number | null }
   ) {
     const existing = tasksRepository.findById(id, userId);
     if (!existing) throw new NotFoundError("Task not found");
@@ -80,6 +80,7 @@ export const tasksService = {
       active: boolean;
       updatedAt: number;
       statusChangedAt: number;
+      sleepUntil: number | null;
     }> = { updatedAt: now };
 
     if (patch.description !== undefined) {
@@ -99,6 +100,25 @@ export const tasksService = {
     }
     if (patch.active !== undefined) {
       update.active = patch.active;
+    }
+
+    if (patch.sleepUntil !== undefined) {
+      if (patch.sleepUntil === null) {
+        update.sleepUntil = null;
+      } else {
+        const until = Number(patch.sleepUntil);
+        if (!Number.isFinite(until) || until <= now) throw new ValidationError("Wake time must be in the future");
+        const finalStatus = update.status ?? existing.status;
+        if (finalStatus === "complete" || finalStatus === "rejected") {
+          throw new ValidationError("Completed tasks can't sleep");
+        }
+        update.sleepUntil = until;
+        // A sleeping task isn't being worked on.
+        update.active = false;
+        this.stopSession(id);
+      }
+    } else if (update.status === "complete" || update.status === "rejected") {
+      update.sleepUntil = null;
     }
 
     const updated = tasksRepository.update(id, userId, update);

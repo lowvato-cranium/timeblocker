@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth, type AuthUser } from "./domains/auth/AuthContext";
 import { LoginPage } from "./domains/auth/LoginPage";
 import { useLabelCatalog } from "./domains/labels/useLabelCatalog";
 import { RecentActivityPanel } from "./domains/tasks/RecentActivityPanel";
+import { SleepingDogs } from "./domains/tasks/SleepingDogs";
 import { ReportsPage } from "./domains/tasks/ReportsPage";
 import { InboxSection, RecentTaskSection, TaskList } from "./domains/tasks/TaskList";
 import { useTasks } from "./domains/tasks/useTasks";
@@ -39,8 +40,10 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
   const { labels: labelCatalog, refresh: refreshLabelCatalog } = useLabelCatalog();
 
   const [recentTaskCount, setRecentTaskCount] = useState(5);
+  const [sleepWakeColor, setSleepWakeColor] = useState("#4488ff");
   const handleSettingsLoad = useCallback((s: TimerSettings) => {
     setRecentTaskCount(s.recentTaskCount);
+    setSleepWakeColor(s.sleepWakeColor);
   }, []);
 
   const timerPhaseRef = useRef<TimerPhase>("idle");
@@ -81,7 +84,15 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
     [addLabel, refreshLabelCatalog]
   );
 
+  // Re-evaluated periodically so sleeping tasks wake on time.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 15000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const rowProps = {
+    wakeColor: sleepWakeColor,
     labelCatalog,
     onUpdate: updateTask,
     onRemove: removeTask,
@@ -91,9 +102,16 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
     onAddSession: addSession,
   };
 
+  // Any task with a wake time is out of the main list: asleep ones sit in
+  // Sleeping Dogs, woken ones in the Inbox until acknowledged.
+  const sleepingTasks = useMemo(() => tasks.filter((t) => t.sleepUntil !== null && t.sleepUntil > now), [tasks, now]);
+  const wokenTasks = useMemo(() => tasks.filter((t) => t.sleepUntil !== null && t.sleepUntil <= now), [tasks, now]);
+  const awakeTasks = useMemo(() => tasks.filter((t) => t.sleepUntil === null), [tasks]);
+
   const inboxTasks = useMemo(
-    () =>
-      tasks.filter(
+    () => [
+      ...wokenTasks,
+      ...awakeTasks.filter(
         (t) =>
           !t.active &&
           t.status !== "complete" &&
@@ -101,18 +119,19 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
           t.labels.length === 0 &&
           t.sessions.length === 0
       ),
-    [tasks]
+    ],
+    [awakeTasks, wokenTasks]
   );
 
   const activeTaskTitles = useMemo(() => tasks.filter((t) => t.active).map((t) => t.description), [tasks]);
 
   const recentTasks = useMemo(() => {
     const inboxIds = new Set(inboxTasks.map((t) => t.id));
-    return tasks
+    return awakeTasks
       .filter((t) => t.status !== "complete" && !inboxIds.has(t.id))
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, recentTaskCount);
-  }, [tasks, recentTaskCount, inboxTasks]);
+  }, [awakeTasks, recentTaskCount, inboxTasks]);
 
   return (
     <div className="app-shell">
@@ -151,7 +170,7 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
         />
         <div className="left-col">
           <TaskList
-            tasks={tasks}
+            tasks={awakeTasks}
             loading={tasksLoading}
             {...rowProps}
           />
@@ -165,6 +184,7 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
         </div>
       </main>
       <RecentActivityPanel tasks={tasks} onUpdate={updateTask} onAddSession={addSession} />
+      <SleepingDogs tasks={sleepingTasks} onUpdate={updateTask} />
     </div>
   );
 }

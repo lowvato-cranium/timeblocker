@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent, type MouseEvent } from "react";
 import { ApiError } from "../../api/client";
 import { formatDateTime } from "../../shared/format";
-import { STATUS_LABELS, TASK_STATUSES, type Task, type TaskStatus } from "./types";
+import { STATUS_LABELS, TASK_STATUSES, type Task, type TaskPatch, type TaskStatus } from "./types";
 
 interface Props {
   task: Task;
   onClose: () => void;
-  onSave: (patch: { description: string; notes: string; status: TaskStatus }) => Promise<void>;
+  onSave: (patch: TaskPatch) => Promise<void>;
   onAddSession: (startedAt: number, endedAt: number) => Promise<void>;
 }
 
@@ -20,6 +20,8 @@ export function TaskEditModal({ task, onClose, onSave, onAddSession }: Props) {
   const [description, setDescription] = useState(task.description);
   const [notes, setNotes] = useState(task.notes);
   const [status, setStatus] = useState<TaskStatus>(task.status);
+  const initialSleep = task.sleepUntil !== null ? toDatetimeLocalValue(task.sleepUntil) : "";
+  const [sleepValue, setSleepValue] = useState(initialSleep);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -46,10 +48,23 @@ export function TaskEditModal({ task, onClose, onSave, onAddSession }: Props) {
       setSaveError("Description is required");
       return;
     }
+    const patch: TaskPatch = { description: trimmed, notes, status };
+    if (sleepValue !== initialSleep) {
+      if (sleepValue === "") {
+        patch.sleepUntil = null;
+      } else {
+        const ms = new Date(sleepValue).getTime();
+        if (!Number.isFinite(ms) || ms <= Date.now()) {
+          setSaveError("Sleep until must be a time in the future");
+          return;
+        }
+        patch.sleepUntil = ms;
+      }
+    }
     setSaving(true);
     setSaveError(null);
     try {
-      await onSave({ description: trimmed, notes, status });
+      await onSave(patch);
       onClose();
     } catch (err) {
       setSaveError(err instanceof ApiError ? err.message : "Save failed");
@@ -107,6 +122,25 @@ export function TaskEditModal({ task, onClose, onSave, onAddSession }: Props) {
           <label className="modal-field">
             Notes
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} />
+          </label>
+          <label className="modal-field">
+            Sleep until
+            <span className="modal-sleep-row">
+              <input
+                type="datetime-local"
+                value={sleepValue}
+                onChange={(e) => setSleepValue(e.target.value)}
+                disabled={status === "complete" || status === "rejected"}
+              />
+              {sleepValue && (
+                <button type="button" onClick={() => setSleepValue("")}>
+                  Clear
+                </button>
+              )}
+            </span>
+            <span className="muted" style={{ fontSize: "0.8rem" }}>
+              Setting a wake time puts the task to sleep until then. Clear it to wake the task.
+            </span>
           </label>
           {saveError && <p className="error">{saveError}</p>}
 

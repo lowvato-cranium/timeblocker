@@ -1,11 +1,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import type { Label } from "../labels/types";
 import { TaskRow } from "./TaskRow";
-import type { Task, TaskStatus } from "./types";
+import type { TaskPatch, Task, TaskStatus } from "./types";
 
 export type TaskRowProps = {
+  wakeColor?: string;
   labelCatalog: Label[];
-  onUpdate: (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string }>) => Promise<void>;
+  onUpdate: (id: string, patch: TaskPatch) => Promise<void>;
   onRemove: (id: string) => void;
   onAddLabel: (taskId: string, key: string, value: string) => void;
   onRemoveLabel: (taskId: string, labelId: string) => void;
@@ -17,7 +18,7 @@ interface Props {
   tasks: Task[];
   loading: boolean;
   labelCatalog: Label[];
-  onUpdate: (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string }>) => Promise<void>;
+  onUpdate: (id: string, patch: TaskPatch) => Promise<void>;
   onRemove: (id: string) => void;
   onAddLabel: (taskId: string, key: string, value: string) => void;
   onRemoveLabel: (taskId: string, labelId: string) => void;

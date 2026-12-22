@@ -14,4 +14,5 @@ export const timerSettings = sqliteTable("timer_settings", {
   inactivityMinutes: integer("inactivity_minutes").notNull().default(30),
   alarmColor: text("alarm_color").notNull().default("#ff4444"),
   recentTaskCount: integer("recent_task_count").notNull().default(5),
+  sleepWakeColor: text("sleep_wake_color").notNull().default("#4488ff"),
 });

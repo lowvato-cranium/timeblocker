@@ -21,6 +21,13 @@ export interface TaskSession {
   endedAt: number | null;
 }
 
+export type TaskPatch = Partial<{
+  notes: string;
+  status: TaskStatus;
+  description: string;
+  sleepUntil: number | null;
+}>;
+
 export interface Task {
   id: string;
   userId: string;
@@ -33,6 +40,8 @@ export interface Task {
   createdAt: number;
   updatedAt: number;
   statusChangedAt: number;
+  // See server tasks.schema: asleep until this time; once past, "woken" until acknowledged.
+  sleepUntil: number | null;
   labels: Label[];
   sessions: TaskSession[];
 }

@@ -11,6 +11,7 @@ const DEFAULT_SETTINGS: Omit<TimerSettings, "customSoundFilename"> & { customSou
   inactivityMinutes: 30,
   alarmColor: "#ff4444",
   recentTaskCount: 5,
+  sleepWakeColor: "#4488ff",
 };
 
 function assertValidMinutes(value: number, field: string) {
@@ -31,7 +32,8 @@ export const timerService = {
     notificationMode?: string,
     inactivityMinutes?: number,
     alarmColor?: string,
-    recentTaskCount?: number
+    recentTaskCount?: number,
+    sleepWakeColor?: string
   ) {
     assertValidMinutes(workMinutes, "workMinutes");
     assertValidMinutes(otherMinutes, "otherMinutes");
@@ -43,6 +45,7 @@ export const timerService = {
       inactivityMinutes: number;
       alarmColor: string;
       recentTaskCount: number;
+      sleepWakeColor: string;
     }> = { workMinutes, otherMinutes };
 
     if (notificationMode !== undefined) {
@@ -68,6 +71,13 @@ export const timerService = {
         throw new ValidationError("recentTaskCount must be a whole number between 1 and 50");
       }
       values.recentTaskCount = recentTaskCount;
+    }
+
+    if (sleepWakeColor !== undefined) {
+      if (!/^#[0-9a-fA-F]{6}$/.test(sleepWakeColor)) {
+        throw new ValidationError("sleepWakeColor must be a valid hex color (e.g. #4488ff)");
+      }
+      values.sleepWakeColor = sleepWakeColor;
     }
 
     return timerRepository.upsert(userId, values);

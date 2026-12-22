@@ -57,6 +57,13 @@
       "when": 1766188800000,
       "tag": "0007_recent_task_count",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797897600000,
+      "tag": "0008_sleep",
+      "breakpoints": true
     }
   ]
 }

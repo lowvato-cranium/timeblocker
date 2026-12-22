@@ -13,6 +13,7 @@ export interface Task {
   createdAt: number;
   updatedAt: number;
   statusChangedAt: number;
+  sleepUntil: number | null;
 }
 
 // A single work interval on a task: opened while the task is Active and the

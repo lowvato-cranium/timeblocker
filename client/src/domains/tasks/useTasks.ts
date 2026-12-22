@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { labelsApi } from "../labels/api";
 import { tasksApi } from "./api";
-import type { Task, TaskStatus } from "./types";
+import type { TaskPatch, Task, TaskStatus } from "./types";
 
 export function useTasks() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -19,7 +19,7 @@ export function useTasks() {
   }, []);
 
   const updateTask = useCallback(
-    async (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string }>) => {
+    async (id: string, patch: TaskPatch) => {
       const task = await tasksApi.update(id, patch);
       setTasks((prev) => prev.map((t) => (t.id === id ? task : t)));
     },

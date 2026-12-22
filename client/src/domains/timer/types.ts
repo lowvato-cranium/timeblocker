@@ -15,6 +15,7 @@ export interface TimerSettings {
   inactivityMinutes: number;
   alarmColor: string;
   recentTaskCount: number;
+  sleepWakeColor: string;
 }
 
 export type TimerPhase = "idle" | "work" | "other";

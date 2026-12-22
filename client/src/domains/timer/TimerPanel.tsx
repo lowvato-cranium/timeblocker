@@ -26,6 +26,7 @@ const DEFAULT_SETTINGS: TimerSettings = {
   inactivityMinutes: 30,
   alarmColor: "#ff4444",
   recentTaskCount: 5,
+  sleepWakeColor: "#4488ff",
 };
 
 const PULSE_WINDOW_SECONDS = 15;

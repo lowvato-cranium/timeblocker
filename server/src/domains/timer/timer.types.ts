@@ -9,4 +9,5 @@ export interface TimerSettings {
   inactivityMinutes: number;
   alarmColor: string;
   recentTaskCount: number;
+  sleepWakeColor: string;
 }

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { formatDateTime } from "../../shared/format";
 import { TaskEditModal } from "./TaskEditModal";
-import { STATUS_LABELS, type Task, type TaskStatus } from "./types";
+import { type TaskPatch, STATUS_LABELS, type Task, type TaskStatus } from "./types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Props {
   tasks: Task[];
-  onUpdate: (id: string, patch: Partial<{ notes: string; status: TaskStatus; description: string }>) => Promise<void>;
+  onUpdate: (id: string, patch: TaskPatch) => Promise<void>;
   onAddSession: (taskId: string, startedAt: number, endedAt: number) => Promise<void>;
 }
 

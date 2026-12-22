@@ -19,6 +19,10 @@ export const tasks = sqliteTable(
     // no default; the service layer always sets it on create/status-change,
     // and the migration backfills pre-existing rows from created_at.
     statusChangedAt: integer("status_changed_at"),
+    // When set, the task is asleep until this time (ms epoch). Once the time
+    // passes it is "woken" (shown in the Inbox, pulsing) until the user
+    // acknowledges it, which clears this back to null.
+    sleepUntil: integer("sleep_until"),
   },
   (table) => [index("tasks_user_idx").on(table.userId)]
 );
