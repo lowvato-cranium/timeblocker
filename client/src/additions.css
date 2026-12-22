@@ -110,6 +110,13 @@
 .timer-mini.phase-other { border-color: var(--warning); }
 .timer-mini .timer-phase-label { margin: 0; font-size: 0.7rem; }
 .timer-mini .timer-clock { font-size: 1.8rem; line-height: 1.1; }
+.timer-mini.sound-flash { animation: mini-sound-flash 0.5s ease-in-out 4; }
+@keyframes mini-sound-flash {
+  50% { transform: scale(1.08); box-shadow: 0 0 14px var(--accent); }
+}
+.timer-mini[class*="mini-pulse-"] { animation: timer-pulse-bg 2s ease-in-out infinite; }
+.timer-mini.mini-pulse-work { --pulse-color: color-mix(in srgb, var(--bg) 55%, var(--accent) 45%); }
+.timer-mini.mini-pulse-other { --pulse-color: color-mix(in srgb, var(--bg) 55%, var(--warning) 45%); }
 .timer-mini-floating {
   position: fixed;
   right: 1rem;

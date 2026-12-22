@@ -5,15 +5,17 @@ interface UseInactivityOptions {
   alarmColor: string;
   enabled: boolean;
   onInactive: () => void;
+  // Fired with the alarm color when the alarm trips, and null when it clears.
+  onAlarmChange?: (color: string | null) => void;
 }
 
 // Tracks user interaction. When `enabled` and no interaction occurs for
 // `minutes`, sets the body background to `alarmColor` and calls `onInactive`.
 // User interaction after the alarm fires clears the background regardless of
 // whether the timer is still running.
-export function useInactivity({ minutes, alarmColor, enabled, onInactive }: UseInactivityOptions) {
-  const optsRef = useRef({ minutes, alarmColor, onInactive });
-  optsRef.current = { minutes, alarmColor, onInactive };
+export function useInactivity({ minutes, alarmColor, enabled, onInactive, onAlarmChange }: UseInactivityOptions) {
+  const optsRef = useRef({ minutes, alarmColor, onInactive, onAlarmChange });
+  optsRef.current = { minutes, alarmColor, onInactive, onAlarmChange };
 
   const timerRef = useRef<number | null>(null);
   const alarmedRef = useRef(false);
@@ -25,6 +27,7 @@ export function useInactivity({ minutes, alarmColor, enabled, onInactive }: UseI
     timerRef.current = window.setTimeout(() => {
       alarmedRef.current = true;
       document.body.style.backgroundColor = optsRef.current.alarmColor;
+      optsRef.current.onAlarmChange?.(optsRef.current.alarmColor);
       optsRef.current.onInactive();
     }, optsRef.current.minutes * 60 * 1000);
   });
@@ -48,6 +51,7 @@ export function useInactivity({ minutes, alarmColor, enabled, onInactive }: UseI
       if (alarmedRef.current) {
         document.body.style.backgroundColor = "";
         alarmedRef.current = false;
+        optsRef.current.onAlarmChange?.(null);
       }
       if (enabledRef.current) {
         scheduleRef.current();

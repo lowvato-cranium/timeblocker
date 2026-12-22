@@ -58,11 +58,12 @@ function copyStyles(target: Document) {
   }
 }
 
-function MiniClock({ phase, secondsLeft, onRestore, floating }: { phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean }) {
+function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pulse }: { phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean; flash?: boolean; alarmBg?: string | null; pulse?: boolean }) {
   return (
     <button
       type="button"
-      className={`timer-mini phase-${phase}${floating ? " timer-mini-floating" : ""}`}
+      className={`timer-mini phase-${phase}${floating ? " timer-mini-floating" : ""}${flash ? " sound-flash" : ""}${pulse ? " mini-pulse-" + phase : ""}`}
+      style={alarmBg ? { background: alarmBg } : undefined}
       onClick={onRestore}
       title="Click to restore the main window"
     >
@@ -76,6 +77,8 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [description, setDescription] = useState("");
+  const [soundFlash, setSoundFlash] = useState(false);
+  const [alarmBg, setAlarmBg] = useState<string | null>(null);
 
   useEffect(() => {
     timerApi.getSettings().then((s) => {
@@ -88,7 +91,11 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
   const customSoundUrl = settings.customSoundFilename ? `/uploads/sounds/${settings.customSoundFilename}` : null;
 
   function handleNaturalTimerEnd() {
-    if (settings.notificationMode === "sound") playNotificationSound(customSoundUrl);
+    if (settings.notificationMode === "sound") {
+      playNotificationSound(customSoundUrl);
+      setSoundFlash(true);
+      window.setTimeout(() => setSoundFlash(false), 2000);
+    }
     onTimerEnd?.();
   }
 
@@ -163,7 +170,18 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     alarmColor: settings.alarmColor,
     enabled: running,
     onInactive: stop,
+    onAlarmChange: setAlarmBg,
   });
+
+  // Mirror the parent window's color/sound cues onto the detached mini window.
+  useEffect(() => {
+    if (!pipWindow) return;
+    const body = pipWindow.document.body;
+    body.classList.toggle("timer-pulse", isPulsing);
+    body.classList.toggle("timer-pulse-work", isPulsing && phase === "work");
+    body.classList.toggle("timer-pulse-other", isPulsing && phase === "other");
+    body.style.backgroundColor = alarmBg ?? "";
+  }, [pipWindow, isPulsing, phase, alarmBg]);
 
   async function handleAddTask(e: FormEvent) {
     e.preventDefault();
@@ -176,8 +194,8 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
   return (
     <section className="timer-panel">
       <h2>Focus Timer</h2>
-      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} />, pipWindow.document.body)}
-      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} />}
+      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} />, pipWindow.document.body)}
+      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} />}
 
       <form className="add-task-form" onSubmit={handleAddTask}>
         <label>
