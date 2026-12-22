@@ -14,6 +14,7 @@ const DEFAULT_SETTINGS: TimerSettings = {
   alarmColor: "#ff4444",
   recentTaskCount: 5,
   sleepWakeColor: "#4488ff",
+  activeTaskScrollspeed: 2.5,
 };
 
 const INACTIVITY_OPTIONS = [15, 30, 45, 60, 75, 90, 120] as const;
@@ -64,6 +65,16 @@ export function ConfigPage() {
 
   function handleAlarmColorChange(color: string) {
     persist({ ...settings, alarmColor: color });
+  }
+
+  // Edited as text and committed on blur, so decimals like "0.5" can be typed.
+  const [scrollDraft, setScrollDraft] = useState<string | null>(null);
+  function commitScrollSpeed() {
+    if (scrollDraft === null) return;
+    const value = Number(scrollDraft);
+    setScrollDraft(null);
+    if (!Number.isFinite(value) || value < 0.5 || value > 60) return;
+    persist({ ...settings, activeTaskScrollspeed: value });
   }
 
   function handleRecentTaskCountChange(value: number) {
@@ -241,6 +252,28 @@ export function ConfigPage() {
                   {settings.sleepWakeColor}
                 </span>
               </div>
+            </label>
+          </div>
+        </section>
+
+        <section className="config-section">
+          <h3>Mini timer</h3>
+          <p className="muted" style={{ marginTop: 0, marginBottom: "1rem", fontSize: "0.875rem" }}>
+            With more than one active task, the mini timer shows them one at a time, scrolling each into view in turn.
+          </p>
+          <div className="config-row">
+            <label>
+              Active task scroll speed (seconds)
+              <input
+                type="number"
+                min={0.5}
+                max={60}
+                step={0.5}
+                value={scrollDraft ?? settings.activeTaskScrollspeed}
+                disabled={!loaded}
+                onChange={(e) => setScrollDraft(e.target.value)}
+                onBlur={commitScrollSpeed}
+              />
             </label>
           </div>
         </section>

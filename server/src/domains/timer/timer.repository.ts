@@ -19,6 +19,7 @@ export const timerRepository = {
       alarmColor: string;
       recentTaskCount: number;
       sleepWakeColor: string;
+      activeTaskScrollspeed: number;
     }>
   ) {
     db.insert(timerSettings)

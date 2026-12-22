@@ -12,6 +12,7 @@ const DEFAULT_SETTINGS: Omit<TimerSettings, "customSoundFilename"> & { customSou
   alarmColor: "#ff4444",
   recentTaskCount: 5,
   sleepWakeColor: "#4488ff",
+  activeTaskScrollspeed: 2.5,
 };
 
 function assertValidMinutes(value: number, field: string) {
@@ -33,7 +34,8 @@ export const timerService = {
     inactivityMinutes?: number,
     alarmColor?: string,
     recentTaskCount?: number,
-    sleepWakeColor?: string
+    sleepWakeColor?: string,
+    activeTaskScrollspeed?: number
   ) {
     assertValidMinutes(workMinutes, "workMinutes");
     assertValidMinutes(otherMinutes, "otherMinutes");
@@ -46,6 +48,7 @@ export const timerService = {
       alarmColor: string;
       recentTaskCount: number;
       sleepWakeColor: string;
+      activeTaskScrollspeed: number;
     }> = { workMinutes, otherMinutes };
 
     if (notificationMode !== undefined) {
@@ -78,6 +81,13 @@ export const timerService = {
         throw new ValidationError("sleepWakeColor must be a valid hex color (e.g. #4488ff)");
       }
       values.sleepWakeColor = sleepWakeColor;
+    }
+
+    if (activeTaskScrollspeed !== undefined) {
+      if (!Number.isFinite(activeTaskScrollspeed) || activeTaskScrollspeed < 0.5 || activeTaskScrollspeed > 60) {
+        throw new ValidationError("activeTaskScrollspeed must be between 0.5 and 60 seconds");
+      }
+      values.activeTaskScrollspeed = activeTaskScrollspeed;
     }
 
     return timerRepository.upsert(userId, values);

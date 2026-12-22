@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS: TimerSettings = {
   alarmColor: "#ff4444",
   recentTaskCount: 5,
   sleepWakeColor: "#4488ff",
+  activeTaskScrollspeed: 2.5,
 };
 
 const PULSE_WINDOW_SECONDS = 15;
@@ -60,7 +61,27 @@ function copyStyles(target: Document) {
   }
 }
 
-function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pulse, activeTitles }: { activeTitles?: string[]; phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean; flash?: boolean; alarmBg?: string | null; pulse?: boolean }) {
+// Shows one active task title at a time; with several, each scrolls up into
+// view in turn, every `seconds`.
+function ActiveTitleTicker({ titles, seconds }: { titles: string[]; seconds: number }) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    setIndex((i) => (i >= titles.length ? 0 : i));
+    if (titles.length < 2) return;
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % titles.length), Math.max(0.5, seconds) * 1000);
+    return () => window.clearInterval(id);
+  }, [titles.length, seconds]);
+  const title = titles[index] ?? titles[0];
+  return (
+    <span className="timer-mini-tasks" title={titles.join("\n")}>
+      <span key={`${index}:${title}`} className={titles.length > 1 ? "timer-mini-task-line scroll-in" : "timer-mini-task-line"}>
+        {title}
+      </span>
+    </span>
+  );
+}
+
+function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pulse, activeTitles, scrollSeconds = 2.5 }: { activeTitles?: string[]; scrollSeconds?: number; phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean; flash?: boolean; alarmBg?: string | null; pulse?: boolean }) {
   return (
     <button
       type="button"
@@ -72,9 +93,7 @@ function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pu
       <span className="timer-phase-label">{phase === "idle" ? "Ready" : phase === "work" ? "Work" : "Other"}</span>
       <span className="timer-clock">{formatTime(secondsLeft)}</span>
       {activeTitles && activeTitles.length > 0 && (
-        <span className="timer-mini-tasks" title={activeTitles.join("\n")}>
-          {activeTitles.join(" \u00b7 ")}
-        </span>
+        <ActiveTitleTicker titles={activeTitles} seconds={scrollSeconds} />
       )}
     </button>
   );
@@ -208,8 +227,8 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
   return (
     <section className="timer-panel">
       <h2>Focus Timer</h2>
-      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} />, pipWindow.document.body)}
-      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} />}
+      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} scrollSeconds={settings.activeTaskScrollspeed} />, pipWindow.document.body)}
+      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} scrollSeconds={settings.activeTaskScrollspeed} />}
 
       <form className="add-task-form" onSubmit={handleAddTask}>
         <label>

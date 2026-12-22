@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { integer, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { users } from "../auth/auth.schema.js";
 import { NOTIFICATION_MODES } from "./timer.types.js";
 
@@ -15,4 +15,6 @@ export const timerSettings = sqliteTable("timer_settings", {
   alarmColor: text("alarm_color").notNull().default("#ff4444"),
   recentTaskCount: integer("recent_task_count").notNull().default(5),
   sleepWakeColor: text("sleep_wake_color").notNull().default("#4488ff"),
+  // Seconds each active task title stays up in the mini timer before the next scrolls in.
+  activeTaskScrollspeed: real("active_task_scrollspeed").notNull().default(2.5),
 });

@@ -10,4 +10,5 @@ export interface TimerSettings {
   alarmColor: string;
   recentTaskCount: number;
   sleepWakeColor: string;
+  activeTaskScrollspeed: number;
 }
