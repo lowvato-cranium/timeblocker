@@ -185,3 +185,33 @@ body.inactivity-alarm { animation: inactivity-alarm-flash 1s ease-in-out infinit
 .task-sleep-picker { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--text-muted); }
 .task-sleep-picker input { font-size: 0.8rem; padding: 0.15rem 0.3rem; }
 .modal-sleep-row { display: flex; gap: 0.5rem; align-items: center; }
+
+/* Collapsible priority panels in the Inactive list */
+.priority-panel { border: 1px solid var(--border); border-radius: 8px; margin-bottom: 0.75rem; overflow: hidden; }
+.priority-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  background: var(--panel);
+  color: var(--text);
+  border: none;
+  border-radius: 0;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+}
+.priority-panel-title { flex: 1; }
+.priority-panel-count {
+  min-width: 1.5rem;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+.priority-panel-toggle { color: var(--text-muted); }
+.priority-panel .task-list { padding: 0.5rem; margin: 0; }

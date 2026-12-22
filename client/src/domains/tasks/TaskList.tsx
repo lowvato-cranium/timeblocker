@@ -124,24 +124,42 @@ export function TaskList({
     [tasks]
   );
 
-  const inactiveTasks = useMemo(() => {
+  // Inactive tasks grouped by the selected label category (priority by
+  // default), one collapsible panel per distinct value, in natural order.
+  // Tasks lacking that label go last, in their own panel.
+  const inactiveGroups = useMemo(() => {
     const base = untriagedBase.filter((t) => t.labels.length > 0 || t.sessions.length > 0);
-
-    const withLabel: { task: Task; value: string }[] = [];
-    const withoutLabel: Task[] = [];
+    const byValue = new Map<string, Task[]>();
+    const unlabeled: Task[] = [];
     for (const task of base) {
       const label = task.labels.find((l) => l.key === sortCategory);
-      if (label) withLabel.push({ task, value: label.value });
-      else withoutLabel.push(task);
+      if (!label) {
+        unlabeled.push(task);
+        continue;
+      }
+      const list = byValue.get(label.value) ?? [];
+      list.push(task);
+      byValue.set(label.value, list);
     }
-    withLabel.sort((a, b) => compareLabelValues(a.value, b.value) * (sortAscending ? 1 : -1));
-
-    // Tasks without the selected label have no sort position to speak of —
-    // always park them after the labeled ones (in either direction) rather
-    // than flipping them to the front on Descending, which would read as
-    // "highest priority" and bury the actually-labeled tasks.
-    return [...withLabel.map((w) => w.task), ...withoutLabel];
+    const groups = Array.from(byValue.entries())
+      .sort((a, b) => compareLabelValues(a[0], b[0]) * (sortAscending ? 1 : -1))
+      .map(([value, groupTasks]) => ({ key: value, title: `${sortCategory}:${value}`, tasks: groupTasks }));
+    // Always last, in either direction — same reasoning as before: unlabeled
+    // tasks have no position in the ordering.
+    if (unlabeled.length > 0) groups.push({ key: "\u0000none", title: `No ${sortCategory}`, tasks: unlabeled });
+    return groups;
   }, [untriagedBase, sortCategory, sortAscending]);
+
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
+  function toggleGroup(key: string) {
+    const id = `${sortCategory}\u0001${key}`;
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   const rowProps: TaskRowProps = { labelCatalog, onUpdate, onRemove, onAddLabel, onRemoveLabel, onSetActive, onAddSession };
 
@@ -157,12 +175,9 @@ export function TaskList({
             emptyMessage="No active tasks. Check a task's Active box to start tracking it here."
             {...rowProps}
           />
-          <TaskGroup
-            id="priority-section"
-            title="Inactive"
-            tasks={inactiveTasks}
-            emptyMessage="Nothing here."
-            headerExtra={
+          <div className="task-group" id="priority-section">
+            <div className="task-group-header">
+              <h3>Inactive</h3>
               <div className="task-sort-controls">
                 <label>
                   Sort by
@@ -183,9 +198,38 @@ export function TaskList({
                   {sortAscending ? "Asc" : "Desc"}
                 </label>
               </div>
-            }
-            {...rowProps}
-          />
+            </div>
+            {inactiveGroups.length === 0 ? (
+              <p className="muted">Nothing here.</p>
+            ) : (
+              inactiveGroups.map((group) => {
+                const open = !collapsedGroups.has(`${sortCategory}\u0001${group.key}`);
+                return (
+                  <div className="priority-panel" key={group.key}>
+                    <button
+                      type="button"
+                      className="priority-panel-header"
+                      aria-expanded={open}
+                      onClick={() => toggleGroup(group.key)}
+                    >
+                      <span className="priority-panel-title">{group.title}</span>
+                      <span className="priority-panel-count">{group.tasks.length}</span>
+                      <span className="priority-panel-toggle" aria-hidden="true">
+                        {open ? "\u25BE" : "\u25B8"}
+                      </span>
+                    </button>
+                    {open && (
+                      <ul className="task-list">
+                        {group.tasks.map((task) => (
+                          <TaskRow key={task.id} task={task} {...rowProps} />
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
         </>
       )}
     </section>
