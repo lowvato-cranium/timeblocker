@@ -104,6 +104,8 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
     [tasks]
   );
 
+  const activeTaskTitles = useMemo(() => tasks.filter((t) => t.active).map((t) => t.description), [tasks]);
+
   const recentTasks = useMemo(() => {
     const inboxIds = new Set(inboxTasks.map((t) => t.id));
     return tasks
@@ -130,6 +132,7 @@ function AuthenticatedApp({ user, onLogout }: { user: AuthUser; onLogout: () => 
       <main className="app-main">
         <TimerPanel
           onAddTask={addTask}
+          activeTaskTitles={activeTaskTitles}
           onTimerEnd={handleTimerEnd}
           onWorkStart={handleWorkStart}
           onWorkEnd={handleWorkEnd}

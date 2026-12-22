@@ -117,13 +117,36 @@
 .timer-mini[class*="mini-pulse-"] { animation: timer-pulse-bg 2s ease-in-out infinite; }
 .timer-mini.mini-pulse-work { --pulse-color: color-mix(in srgb, var(--bg) 55%, var(--accent) 45%); }
 .timer-mini.mini-pulse-other { --pulse-color: color-mix(in srgb, var(--bg) 55%, var(--warning) 45%); }
+@keyframes inactivity-alarm-flash {
+  0%, 100% { background-color: var(--bg); }
+  50% { background-color: var(--alarm-color, #ff4444); }
+}
+body.inactivity-alarm { animation: inactivity-alarm-flash 1s ease-in-out infinite; }
+.timer-mini.alarming { animation: mini-alarm-flash 1s ease-in-out infinite; }
+@keyframes mini-alarm-flash {
+  0%, 100% { background-color: var(--panel); }
+  50% { background-color: var(--alarm-color, #ff4444); }
+}
+.timer-mini-tasks {
+  align-self: stretch;
+  margin-top: 0.15rem;
+  padding-top: 0.2rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .timer-mini-floating {
   position: fixed;
   right: 1rem;
   bottom: 1rem;
   z-index: 10000;
-  width: 150px;
-  height: 80px;
+  width: 190px;
+  height: auto;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 .timer-detached-note {

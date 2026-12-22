@@ -15,6 +15,7 @@ interface Props {
   onSettingsLoad?: (settings: TimerSettings) => void;
   inboxSection?: ReactNode;
   recentSection?: ReactNode;
+  activeTaskTitles?: string[];
 }
 
 const DEFAULT_SETTINGS: TimerSettings = {
@@ -58,22 +59,27 @@ function copyStyles(target: Document) {
   }
 }
 
-function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pulse }: { phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean; flash?: boolean; alarmBg?: string | null; pulse?: boolean }) {
+function MiniClock({ phase, secondsLeft, onRestore, floating, flash, alarmBg, pulse, activeTitles }: { activeTitles?: string[]; phase: TimerPhase; secondsLeft: number; onRestore: () => void; floating?: boolean; flash?: boolean; alarmBg?: string | null; pulse?: boolean }) {
   return (
     <button
       type="button"
-      className={`timer-mini phase-${phase}${floating ? " timer-mini-floating" : ""}${flash ? " sound-flash" : ""}${pulse ? " mini-pulse-" + phase : ""}`}
-      style={alarmBg ? { background: alarmBg } : undefined}
+      className={`timer-mini phase-${phase}${floating ? " timer-mini-floating" : ""}${flash ? " sound-flash" : ""}${alarmBg ? " alarming" : ""}${pulse ? " mini-pulse-" + phase : ""}`}
+      style={alarmBg ? ({ "--alarm-color": alarmBg } as React.CSSProperties) : undefined}
       onClick={onRestore}
       title="Click to restore the main window"
     >
       <span className="timer-phase-label">{phase === "idle" ? "Ready" : phase === "work" ? "Work" : "Other"}</span>
       <span className="timer-clock">{formatTime(secondsLeft)}</span>
+      {activeTitles && activeTitles.length > 0 && (
+        <span className="timer-mini-tasks" title={activeTitles.join("\n")}>
+          {activeTitles.join(" \u00b7 ")}
+        </span>
+      )}
     </button>
   );
 }
 
-export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, onSettingsLoad, inboxSection, recentSection }: Props) {
+export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPhaseChange, onSettingsLoad, inboxSection, recentSection, activeTaskTitles = [] }: Props) {
   const [settings, setSettings] = useState<TimerSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [description, setDescription] = useState("");
@@ -126,7 +132,7 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     setDetached(true);
     if (!api) return;
     try {
-      const w = await api.requestWindow({ width: 190, height: 100 });
+      const w = await api.requestWindow({ width: 220, height: 120 });
       copyStyles(w.document);
       w.document.body.style.margin = "0";
       w.document.body.style.height = "100vh";
@@ -165,11 +171,11 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     };
   }, [isPulsing, phase]);
 
-  useInactivity({
+  const { notifyActivity } = useInactivity({
     minutes: settings.inactivityMinutes,
     alarmColor: settings.alarmColor,
     enabled: running,
-    onInactive: stop,
+    onInactive: () => {}, // the alarm flashes but the timer keeps running
     onAlarmChange: setAlarmBg,
   });
 
@@ -180,8 +186,15 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
     body.classList.toggle("timer-pulse", isPulsing);
     body.classList.toggle("timer-pulse-work", isPulsing && phase === "work");
     body.classList.toggle("timer-pulse-other", isPulsing && phase === "other");
-    body.style.backgroundColor = alarmBg ?? "";
-  }, [pipWindow, isPulsing, phase, alarmBg]);
+  }, [pipWindow, isPulsing, phase]);
+
+  // Interaction in the mini window counts as activity and silences the alarm.
+  useEffect(() => {
+    if (!pipWindow) return;
+    const events = ["mousemove", "mousedown", "keydown", "touchstart"] as const;
+    events.forEach((e) => pipWindow.document.addEventListener(e, notifyActivity, { passive: true }));
+    return () => events.forEach((e) => pipWindow.document.removeEventListener(e, notifyActivity));
+  }, [pipWindow, notifyActivity]);
 
   async function handleAddTask(e: FormEvent) {
     e.preventDefault();
@@ -194,8 +207,8 @@ export function TimerPanel({ onAddTask, onTimerEnd, onWorkStart, onWorkEnd, onPh
   return (
     <section className="timer-panel">
       <h2>Focus Timer</h2>
-      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} />, pipWindow.document.body)}
-      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} />}
+      {detached && pipWindow && createPortal(<MiniClock phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} />, pipWindow.document.body)}
+      {detached && !pipWindow && <MiniClock floating phase={phase} secondsLeft={secondsLeft} onRestore={restore} flash={soundFlash} alarmBg={alarmBg} pulse={isPulsing} activeTitles={activeTaskTitles} />}
 
       <form className="add-task-form" onSubmit={handleAddTask}>
         <label>

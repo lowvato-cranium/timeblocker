@@ -10,8 +10,9 @@ interface UseInactivityOptions {
 }
 
 // Tracks user interaction. When `enabled` and no interaction occurs for
-// `minutes`, sets the body background to `alarmColor` and calls `onInactive`.
-// User interaction after the alarm fires clears the background regardless of
+// `minutes`, flashes the body background in `alarmColor` (via the
+// `inactivity-alarm` class) and calls `onInactive`. The flashing continues until
+// user interaction, in this window or via `notifyActivity`, regardless of
 // whether the timer is still running.
 export function useInactivity({ minutes, alarmColor, enabled, onInactive, onAlarmChange }: UseInactivityOptions) {
   const optsRef = useRef({ minutes, alarmColor, onInactive, onAlarmChange });
@@ -22,11 +23,13 @@ export function useInactivity({ minutes, alarmColor, enabled, onInactive, onAlar
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
 
+  const activityRef = useRef<() => void>(() => {});
   const scheduleRef = useRef(() => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => {
       alarmedRef.current = true;
-      document.body.style.backgroundColor = optsRef.current.alarmColor;
+      document.body.style.setProperty("--alarm-color", optsRef.current.alarmColor);
+      document.body.classList.add("inactivity-alarm");
       optsRef.current.onAlarmChange?.(optsRef.current.alarmColor);
       optsRef.current.onInactive();
     }, optsRef.current.minutes * 60 * 1000);
@@ -49,7 +52,7 @@ export function useInactivity({ minutes, alarmColor, enabled, onInactive, onAlar
   useEffect(() => {
     function handleActivity() {
       if (alarmedRef.current) {
-        document.body.style.backgroundColor = "";
+        clearAlarmStyle();
         alarmedRef.current = false;
         optsRef.current.onAlarmChange?.(null);
       }
@@ -58,6 +61,7 @@ export function useInactivity({ minutes, alarmColor, enabled, onInactive, onAlar
       }
     }
 
+    activityRef.current = handleActivity;
     const events = ["mousemove", "mousedown", "keydown", "touchstart", "scroll"] as const;
     events.forEach((e) => document.addEventListener(e, handleActivity, { passive: true }));
 
@@ -65,9 +69,17 @@ export function useInactivity({ minutes, alarmColor, enabled, onInactive, onAlar
       events.forEach((e) => document.removeEventListener(e, handleActivity));
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       if (alarmedRef.current) {
-        document.body.style.backgroundColor = "";
+        clearAlarmStyle();
         alarmedRef.current = false;
       }
     };
   }, []);
+
+  // Lets other windows (e.g. the detached mini timer) report interaction too.
+  return { notifyActivity: () => activityRef.current() };
+}
+
+function clearAlarmStyle() {
+  document.body.classList.remove("inactivity-alarm");
+  document.body.style.removeProperty("--alarm-color");
 }
