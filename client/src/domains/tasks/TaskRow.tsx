@@ -80,6 +80,8 @@ export function TaskRow({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  // Notes are rarely used, so the textarea stays hidden until asked for.
+  const [notesOpen, setNotesOpen] = useState(false);
 
   // Keeps the inline textarea in sync when notes change from elsewhere —
   // namely a save from the edit modal.
@@ -189,15 +191,21 @@ export function TaskRow({
                 />
               )}
             </div>
+            <button type="button" className="label-add-btn" onClick={() => setNotesOpen((v) => !v)} aria-expanded={notesOpen}>
+              {notesOpen ? "Hide notes" : task.notes.trim() ? "Notes •" : "Notes"}
+            </button>
           </div>
 
-          <textarea
-            className="task-notes"
-            placeholder="Notes..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            onBlur={handleNotesBlur}
-          />
+          {notesOpen && (
+            <textarea
+              className="task-notes"
+              placeholder="Notes..."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              onBlur={handleNotesBlur}
+              autoFocus
+            />
+          )}
         </>
       )}
 
